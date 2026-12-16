@@ -1,0 +1,22 @@
+{
+    "name": "Snack Ti Payet",
+    "short_name": "Ti Payet",
+    "description": "Commande en ligne et suivi des commandes du Snack Ti Payet",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#FAF6F0",
+    "theme_color": "#D95D39",
+    "lang": "fr",
+    "icons": [
+        {
+            "src": "/images/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        }
+    ]
+}
