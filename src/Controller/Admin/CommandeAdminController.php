@@ -32,7 +32,7 @@ class CommandeAdminController extends AbstractController
     }
 
     #[Route('/commandes', name: 'app_admin_commandes', methods: ['GET'])]
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $today = $this->horaireService->now();
         $commandesEnAttente = $this->commandeRepository->findCommandesDuJour($today, StatutCommandeEnum::EN_ATTENTE);
@@ -43,6 +43,7 @@ class CommandeAdminController extends AbstractController
         ));
         $totauxBarquettes = $this->commandeRepository->getTotauxBarquettesEnAttenteDuJour($today);
         $pendingIds = array_map(static fn (Commande $commande): int => (int) $commande->getId(), $commandesEnAttente);
+        $bypassActif = $request->hasSession() && $request->getSession()->get('admin_bypass_horaires', false) === true;
 
         return $this->render('admin/commandes/index.html.twig', [
             'commandesEnAttente' => $commandesEnAttente,
@@ -50,7 +51,33 @@ class CommandeAdminController extends AbstractController
             'totauxBarquettes' => $totauxBarquettes,
             'pendingIdsJson' => json_encode($pendingIds, JSON_THROW_ON_ERROR),
             'today' => $today,
+            'bypassActif' => $bypassActif,
         ]);
+    }
+
+    #[Route('/bypass-horaires', name: 'app_admin_bypass_horaires', methods: ['POST'])]
+    public function toggleBypassHoraires(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('admin_bypass_horaires', (string) $request->request->get('_token', ''))) {
+            $this->addFlash('error', 'Jeton de sécurité invalide.');
+
+            return $this->redirectToRoute('app_admin_commandes');
+        }
+
+        $session = $request->getSession();
+        $actif = !($session->get('admin_bypass_horaires', false) === true);
+        $session->set('admin_bypass_horaires', $actif);
+
+        $this->addFlash('success', $actif
+            ? 'Bypass des horaires activé pour votre session administrateur.'
+            : 'Bypass des horaires désactivé.');
+
+        $redirect = (string) $request->request->get('_redirect', '');
+        if ($redirect !== '' && str_starts_with($redirect, '/') && !str_starts_with($redirect, '//')) {
+            return $this->redirect($redirect);
+        }
+
+        return $this->redirectToRoute('app_admin_commandes');
     }
 
     #[Route('/commandes/check', name: 'app_admin_commandes_check', methods: ['GET'])]

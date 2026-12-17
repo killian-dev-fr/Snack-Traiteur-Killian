@@ -57,6 +57,60 @@ class AdminFlowTest extends WebTestCase
 
         $this->client->request('GET', '/admin/commandes');
         $this->assertResponseRedirects('/login');
+
+        $this->client->request('POST', '/admin/bypass-horaires');
+        $this->assertResponseRedirects('/login');
+    }
+
+    public function testAdminCanBypassOrderingHoursOutsideOpeningWindow(): void
+    {
+        self::mockTime(new \DateTimeImmutable('2026-12-17 11:15:00', new \DateTimeZone('Indian/Reunion')));
+
+        $admin = $this->createAdmin();
+        $plat = (new Plat())
+            ->setNom('Cari poulet')
+            ->setPrix('9.00')
+            ->setEstDisponible(true)
+            ->setEstVisible(true);
+        $this->em->persist($plat);
+        $this->em->flush();
+
+        $this->client->loginUser($admin);
+
+        // Before enabling bypass, menu shows closed notice and admin toggle
+        $menuCrawler = $this->client->request('GET', '/');
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Commandes du midi fermées, réouverture à 16 h', (string) $this->client->getResponse()->getContent());
+
+        // Enable bypass from menu button
+        $enableForm = $menuCrawler->selectButton('Activer le bypass horaires')->form();
+        $this->client->submit($enableForm);
+        $this->assertResponseRedirects('/');
+        $this->client->followRedirect();
+        $this->assertStringContainsString('Bypass admin actif', (string) $this->client->getResponse()->getContent());
+
+        // Admin can place an order at 11:15 with bypass active
+        $panierCrawler = $this->client->request('GET', '/panier');
+        $this->assertResponseIsSuccessful();
+        $csrfToken = (string) $panierCrawler->filter('input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/commande', [
+            '_token' => $csrfToken,
+            'nom' => 'Payet',
+            'prenom' => 'Test',
+            'telephone' => '0692123456',
+            'items' => [$plat->getId() => 1],
+        ]);
+        $this->assertResponseRedirects('/commande/confirmation');
+
+        // Disable bypass from admin dashboard
+        $adminCrawler = $this->client->request('GET', '/admin/commandes');
+        $disableForm = $adminCrawler->selectButton('Bypass horaires : ACTIF')->form();
+        $this->client->submit($disableForm);
+        $this->assertResponseRedirects('/admin/commandes');
+
+        $this->client->request('GET', '/');
+        $this->assertStringContainsString('Commandes du midi fermées, réouverture à 16 h', (string) $this->client->getResponse()->getContent());
     }
 
     public function testAdminOrdersDashboardPollingAndStatusUpdate(): void

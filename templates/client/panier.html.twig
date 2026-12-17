@@ -31,6 +31,10 @@
             <div role="status" class="mt-4 rounded-xl bg-[#3D2C2E] text-white px-4 py-3 text-base font-semibold">
                 {{ messageFermeture }}
             </div>
+        {% elseif bypassActif and not horaireOuvert %}
+            <div role="status" class="mt-4 rounded-xl bg-[#D95D39]/15 border border-[#D95D39]/40 text-[#3D2C2E] px-4 py-2.5 text-sm font-semibold">
+                Bypass horaires admin actif : commande autorisée hors créneau (service {{ serviceActif.label }}).
+            </div>
         {% endif %}
 
         {% if formError %}

@@ -24,11 +24,14 @@ class CommandeManager
     /**
      * @param array<int, array{platId: int, quantite: int}> $items
      */
-    public function creerCommande(string $nom, string $prenom, string $telephone, array $items): Commande
+    public function creerCommande(string $nom, string $prenom, string $telephone, array $items, bool $bypassHoraires = false): Commande
     {
         $service = $this->horaireService->getServiceActif();
         if ($service === null) {
-            throw new \DomainException($this->horaireService->getMessageFermeture() ?? 'Les commandes sont actuellement fermées.');
+            if (!$bypassHoraires) {
+                throw new \DomainException($this->horaireService->getMessageFermeture() ?? 'Les commandes sont actuellement fermées.');
+            }
+            $service = $this->horaireService->getServiceParDefaut();
         }
 
         $quantitesParPlat = [];

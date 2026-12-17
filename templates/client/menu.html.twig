@@ -22,14 +22,14 @@
                        aria-label="Ajouter un nouveau plat"
                        title="Nouveau plat"
                        class="inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full border border-[#3D2C2E]/20 bg-white hover:bg-[#E9C46A]/30 transition">
-                        <img src="{{ asset('images/icons/ajouter.svg') }}" alt="" width="28" height="28" class="w-7 h-7">
+                        <img src="{{ asset('images/icons/ajouter.svg') }}" alt="Ajouter un plat" width="28" height="28" class="w-7 h-7">
                     </a>
                 {% endif %}
 
                 <a href="{{ path('app_panier') }}"
                    aria-label="Voir mon panier"
                    class="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full border border-[#3D2C2E]/20 bg-white hover:bg-[#E9C46A]/30 transition">
-                    <img src="{{ asset('images/icons/panier.svg') }}" alt="" width="28" height="28" class="w-7 h-7">
+                    <img src="{{ asset('images/icons/panier.svg') }}" alt="Voir mon panier" width="28" height="28" class="w-7 h-7">
                     <span data-cart-target="badge"
                           class="hidden absolute -top-1 -right-1 min-w-[24px] h-6 px-1.5 rounded-full bg-[#D95D39] text-white text-xs font-bold flex items-center justify-center">
                         0
@@ -46,13 +46,40 @@
         </div>
 
         {% if not ouvert %}
-            <div role="status" class="mt-4 rounded-xl bg-[#3D2C2E] text-white px-4 py-3 text-base font-semibold">
-                {{ messageFermeture }}
+            <div role="status" class="mt-4 rounded-xl bg-[#3D2C2E] text-white px-4 py-3 text-base font-semibold flex flex-wrap items-center justify-between gap-3">
+                <span>{{ messageFermeture }}</span>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <form method="post" action="{{ path('app_admin_bypass_horaires') }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin_bypass_horaires') }}">
+                        <input type="hidden" name="_redirect" value="{{ path('app_menu') }}">
+                        <button type="submit"
+                                class="min-h-[40px] px-4 rounded-full bg-[#D95D39] hover:bg-[#B94929] text-white text-sm font-bold cursor-pointer transition">
+                            Activer le bypass horaires
+                        </button>
+                    </form>
+                {% endif %}
             </div>
         {% else %}
-            <p class="mt-3 text-base font-medium text-[#3D2C2E]">
-                Service en cours : <span class="font-bold">{{ serviceActif.label }}</span> · Paiement en espèces au retrait.
-            </p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p class="text-base font-medium text-[#3D2C2E]">
+                    Service en cours : <span class="font-bold">{{ serviceActif.label }}</span>
+                    {% if bypassActif and not horaireOuvert %}
+                        <span class="ml-2 inline-block px-2.5 py-0.5 rounded-full bg-[#D95D39] text-white text-xs font-bold">
+                            Bypass admin actif
+                        </span>
+                    {% endif %}
+                </p>
+                {% if is_granted('ROLE_ADMIN') and bypassActif %}
+                    <form method="post" action="{{ path('app_admin_bypass_horaires') }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('admin_bypass_horaires') }}">
+                        <input type="hidden" name="_redirect" value="{{ path('app_menu') }}">
+                        <button type="submit"
+                                class="min-h-[40px] px-3 rounded-full border border-[#3D2C2E]/25 bg-white text-[#3D2C2E] text-sm font-semibold hover:bg-[#E9C46A]/30 cursor-pointer transition">
+                            Désactiver le bypass
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
         {% endif %}
     </header>
 
@@ -90,7 +117,7 @@
                                 <a href="{{ path('app_admin_plat_edit', {id: plat.id}) }}"
                                    aria-label="Modifier {{ plat.nom }}"
                                    class="absolute top-2.5 right-2.5 min-h-[40px] min-w-[40px] rounded-full bg-black/40 hover:bg-black/65 flex items-center justify-center transition">
-                                    <img src="{{ asset('images/icons/crayon.svg') }}" alt="" width="20" height="20" class="w-5 h-5">
+                                    <img src="{{ asset('images/icons/crayon.svg') }}" alt="Modifier {{ plat.nom }}" width="20" height="20" class="w-5 h-5">
                                 </a>
                             {% endif %}
 

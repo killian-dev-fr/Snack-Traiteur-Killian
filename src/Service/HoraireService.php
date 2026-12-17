@@ -40,6 +40,19 @@ class HoraireService
         return $this->getServiceActif($moment) !== null;
     }
 
+    public function getServiceParDefaut(?\DateTimeImmutable $moment = null): ServiceEnum
+    {
+        $actif = $this->getServiceActif($moment);
+        if ($actif !== null) {
+            return $actif;
+        }
+
+        $now = ($moment ?? $this->now())->setTimezone(new \DateTimeZone(self::TIMEZONE));
+        $minutes = ((int) $now->format('G')) * 60 + (int) $now->format('i');
+
+        return $minutes < 15 * 60 ? ServiceEnum::MIDI : ServiceEnum::SOIR;
+    }
+
     public function getMessageFermeture(?\DateTimeImmutable $moment = null): ?string
     {
         $now = ($moment ?? $this->now())->setTimezone(new \DateTimeZone(self::TIMEZONE));

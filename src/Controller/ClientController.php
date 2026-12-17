@@ -29,22 +29,26 @@ class ClientController extends AbstractController
     }
 
     #[Route('/', name: 'app_menu', methods: ['GET'])]
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $plats = $this->platRepository->findVisibleMenu();
         $serviceActif = $this->horaireService->getServiceActif();
+        $bypassActif = $this->isAdminBypassActive($request);
+        $serviceEffectif = $serviceActif ?? ($bypassActif ? $this->horaireService->getServiceParDefaut() : null);
 
         return $this->render('client/menu.html.twig', [
             'plats' => $plats,
-            'serviceActif' => $serviceActif,
-            'ouvert' => $serviceActif !== null,
+            'serviceActif' => $serviceEffectif,
+            'horaireOuvert' => $serviceActif !== null,
+            'ouvert' => $serviceEffectif !== null,
+            'bypassActif' => $bypassActif,
             'messageFermeture' => $this->horaireService->getMessageFermeture(),
             'platsCatalogJson' => $this->serializePlatsCatalog($plats),
         ]);
     }
 
     #[Route('/plat/{id}', name: 'app_plat_detail', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function detail(Plat $plat): Response
+    public function detail(Plat $plat, Request $request): Response
     {
         if (!$plat->isEstVisible() && !$this->isGranted('ROLE_ADMIN')) {
             throw $this->createNotFoundException('Plat introuvable.');
@@ -52,25 +56,33 @@ class ClientController extends AbstractController
 
         $plats = $this->platRepository->findVisibleMenu();
         $serviceActif = $this->horaireService->getServiceActif();
+        $bypassActif = $this->isAdminBypassActive($request);
+        $serviceEffectif = $serviceActif ?? ($bypassActif ? $this->horaireService->getServiceParDefaut() : null);
 
         return $this->render('client/plat_detail.html.twig', [
             'plat' => $plat,
-            'serviceActif' => $serviceActif,
-            'ouvert' => $serviceActif !== null,
+            'serviceActif' => $serviceEffectif,
+            'horaireOuvert' => $serviceActif !== null,
+            'ouvert' => $serviceEffectif !== null,
+            'bypassActif' => $bypassActif,
             'messageFermeture' => $this->horaireService->getMessageFermeture(),
             'platsCatalogJson' => $this->serializePlatsCatalog($plats),
         ]);
     }
 
     #[Route('/panier', name: 'app_panier', methods: ['GET'])]
-    public function panier(): Response
+    public function panier(Request $request): Response
     {
         $plats = $this->platRepository->findVisibleMenu();
         $serviceActif = $this->horaireService->getServiceActif();
+        $bypassActif = $this->isAdminBypassActive($request);
+        $serviceEffectif = $serviceActif ?? ($bypassActif ? $this->horaireService->getServiceParDefaut() : null);
 
         return $this->render('client/panier.html.twig', [
-            'serviceActif' => $serviceActif,
-            'ouvert' => $serviceActif !== null,
+            'serviceActif' => $serviceEffectif,
+            'horaireOuvert' => $serviceActif !== null,
+            'ouvert' => $serviceEffectif !== null,
+            'bypassActif' => $bypassActif,
             'messageFermeture' => $this->horaireService->getMessageFermeture(),
             'platsCatalogJson' => $this->serializePlatsCatalog($plats),
             'formError' => null,
@@ -86,6 +98,8 @@ class ClientController extends AbstractController
     ): Response {
         $plats = $this->platRepository->findVisibleMenu();
         $serviceActif = $this->horaireService->getServiceActif();
+        $bypassActif = $this->isAdminBypassActive($request);
+        $serviceEffectif = $serviceActif ?? ($bypassActif ? $this->horaireService->getServiceParDefaut() : null);
 
         $nom = (string) $request->request->get('nom', '');
         $prenom = (string) $request->request->get('prenom', '');
@@ -94,8 +108,10 @@ class ClientController extends AbstractController
         $renderError = fn (string $message, int $status = Response::HTTP_UNPROCESSABLE_ENTITY): Response => $this->render(
             'client/panier.html.twig',
             [
-                'serviceActif' => $serviceActif,
-                'ouvert' => $serviceActif !== null,
+                'serviceActif' => $serviceEffectif,
+                'horaireOuvert' => $serviceActif !== null,
+                'ouvert' => $serviceEffectif !== null,
+                'bypassActif' => $bypassActif,
                 'messageFermeture' => $this->horaireService->getMessageFermeture(),
                 'platsCatalogJson' => $this->serializePlatsCatalog($plats),
                 'formError' => $message,
@@ -134,7 +150,7 @@ class ClientController extends AbstractController
         }
 
         try {
-            $commande = $this->commandeManager->creerCommande($nom, $prenom, $telephone, $items);
+            $commande = $this->commandeManager->creerCommande($nom, $prenom, $telephone, $items, $bypassActif);
         } catch (\DomainException $e) {
             return $renderError($e->getMessage());
         }
@@ -182,6 +198,15 @@ class ClientController extends AbstractController
         }
 
         return $this->redirectToRoute('app_commande_confirmation');
+    }
+
+    private function isAdminBypassActive(Request $request): bool
+    {
+        if (!$this->isGranted('ROLE_ADMIN')) {
+            return false;
+        }
+
+        return $request->hasSession() && $request->getSession()->get('admin_bypass_horaires', false) === true;
     }
 
     /**

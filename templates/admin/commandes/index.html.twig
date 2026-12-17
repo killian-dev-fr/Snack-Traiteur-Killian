@@ -29,12 +29,22 @@
             <p class="text-base text-[#3D2C2E]/80 mt-1">Commandes du {{ today|date('d/m/Y') }}</p>
         </div>
 
-        <button type="button"
-                data-admin-orders-target="soundToggle"
-                data-action="click->admin-orders#toggleSound"
-                class="inline-flex items-center gap-2 min-h-[48px] px-4 rounded-full bg-white border border-[#3D2C2E]/20 text-base font-semibold text-[#3D2C2E] hover:bg-[#E9C46A]/30 cursor-pointer transition">
-            <span data-admin-orders-target="soundStatus">Alerte sonore active</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+            <form method="post" action="{{ path('app_admin_bypass_horaires') }}" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin_bypass_horaires') }}">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 min-h-[48px] px-4 rounded-full border text-base font-semibold cursor-pointer transition {{ bypassActif ? 'bg-[#D95D39] border-[#D95D39] text-white hover:bg-[#B94929]' : 'bg-white border-[#3D2C2E]/20 text-[#3D2C2E] hover:bg-[#E9C46A]/30' }}">
+                    {{ bypassActif ? 'Bypass horaires : ACTIF' : 'Bypass horaires : inactif' }}
+                </button>
+            </form>
+
+            <button type="button"
+                    data-admin-orders-target="soundToggle"
+                    data-action="click->admin-orders#toggleSound"
+                    class="inline-flex items-center gap-2 min-h-[48px] px-4 rounded-full bg-white border border-[#3D2C2E]/20 text-base font-semibold text-[#3D2C2E] hover:bg-[#E9C46A]/30 cursor-pointer transition">
+                <span data-admin-orders-target="soundStatus">Alerte sonore active</span>
+            </button>
+        </div>
     </div>
 
     <section class="bg-white rounded-xl border border-[#3D2C2E]/10 p-5 shadow-sm">
