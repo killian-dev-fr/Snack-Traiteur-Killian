@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Commande confirmée · Snack Ti Payet{% endblock %}
+
+{% block body %}
+<main class="flex-1 w-full max-w-md mx-auto px-4 py-12 flex flex-col justify-center text-center"
+      data-controller="cart"
+      data-cart-clear-on-connect-value="true">
+
+    {% for message in app.flashes('success') %}
+        <div role="status" class="mb-6 rounded-xl bg-green-50 border border-green-300 text-green-900 px-4 py-3 text-base font-medium">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    {% for message in app.flashes('error') %}
+        <div role="alert" class="mb-6 rounded-xl bg-red-50 border border-red-300 text-red-900 px-4 py-3 text-base font-medium">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    {% if commande.statut.value == 'ANNULEE' %}
+        <h1 class="text-3xl font-extrabold text-[#3D2C2E]">Commande annulée</h1>
+        <p class="text-lg text-[#3D2C2E] mt-4">
+            La commande n° {{ commande.id }} a bien été annulée.
+        </p>
+    {% else %}
+        <h1 class="text-3xl font-extrabold text-[#3D2C2E]">Commande confirmée</h1>
+        <p class="text-lg font-medium text-[#3D2C2E] mt-4">
+            Commande n° {{ commande.id }} reçue, à retirer et payer en espèces au snack
+        </p>
+    {% endif %}
+
+    <section class="bg-white rounded-xl border border-[#3D2C2E]/10 p-5 mt-6 text-left space-y-3 shadow-sm">
+        <div class="flex justify-between text-base">
+            <span class="text-[#3D2C2E]/80">Client</span>
+            <span class="font-bold text-[#3D2C2E]">{{ commande.clientPrenom }} {{ commande.clientNom }}</span>
+        </div>
+        <div class="flex justify-between text-base">
+            <span class="text-[#3D2C2E]/80">Service</span>
+            <span class="font-bold text-[#3D2C2E]">{{ commande.service.label }}</span>
+        </div>
+        <div class="border-t border-[#3D2C2E]/10 pt-3 space-y-1.5">
+            {% for ligne in commande.lignes %}
+                <div class="flex justify-between text-base text-[#3D2C2E]">
+                    <span>{{ ligne.quantite }} × {{ ligne.plat.nom }}</span>
+                    <span class="font-semibold">{{ ligne.sousTotal|number_format(2, ',', ' ') }} €</span>
+                </div>
+            {% endfor %}
+        </div>
+        <div class="flex justify-between text-xl font-extrabold text-[#3D2C2E] border-t border-[#3D2C2E]/10 pt-3">
+            <span>Total à régler sur place</span>
+            <span>{{ commande.montantTotal|number_format(2, ',', ' ') }} €</span>
+        </div>
+    </section>
+
+    <div class="mt-8 space-y-3">
+        <a href="{{ path('app_menu') }}"
+           class="inline-flex items-center justify-center w-full min-h-[54px] rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-lg transition">
+            Retour au menu
+        </a>
+
+        {% if commande.statut.value == 'EN_ATTENTE' %}
+            <form method="post" action="{{ path('app_commande_annuler', {id: commande.id}) }}" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token('annuler_commande_' ~ commande.id) }}">
+                <button type="submit"
+                        class="w-full min-h-[48px] rounded-[24px] border border-[#3D2C2E]/30 text-[#3D2C2E] font-semibold text-base hover:bg-white cursor-pointer transition">
+                    Annuler ma commande
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,181 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Panier · Snack Ti Payet{% endblock %}
+
+{% block body %}
+<div class="flex-1 flex flex-col"
+     data-controller="cart"
+     data-cart-catalog-value="{{ platsCatalogJson|e('html_attr') }}"
+     data-cart-ouvert-value="{{ ouvert ? 'true' : 'false' }}"
+     data-cart-open-modal-on-load-value="{{ formError ? 'true' : 'false' }}"
+     data-cart-trash-icon-value="{{ asset('images/icons/poubelle-light.svg') }}">
+
+    <header class="w-full max-w-3xl mx-auto px-4 pt-5 pb-3">
+        <a href="{{ path('app_menu') }}"
+           class="inline-flex items-center min-h-[48px] text-base font-semibold text-[#3D2C2E] hover:text-[#D95D39] transition">
+            ‹ Menu
+        </a>
+
+        <div class="flex items-center justify-between gap-4 mt-1">
+            <h1 class="text-3xl font-extrabold text-[#3D2C2E]">Panier</h1>
+
+            <button type="button"
+                    data-action="click->cart#clear"
+                    class="inline-flex flex-col items-center justify-center min-h-[48px] min-w-[48px] px-2 cursor-pointer text-sm font-semibold text-[#E60000] hover:opacity-80 transition">
+                <img src="{{ asset('images/icons/poubelle-dark.svg') }}" alt="" width="28" height="28" class="w-7 h-7">
+                <span>Vider</span>
+            </button>
+        </div>
+
+        {% if not ouvert %}
+            <div role="status" class="mt-4 rounded-xl bg-[#3D2C2E] text-white px-4 py-3 text-base font-semibold">
+                {{ messageFermeture }}
+            </div>
+        {% endif %}
+
+        {% if formError %}
+            <div role="alert" class="mt-4 rounded-xl bg-red-50 border border-red-300 text-red-900 px-4 py-3 text-base font-medium">
+                {{ formError }}
+            </div>
+        {% endif %}
+    </header>
+
+    <main class="flex-1 w-full max-w-3xl mx-auto px-4 pb-10">
+        <div data-cart-target="empty" class="py-16 text-center space-y-5">
+            <h2 class="text-2xl font-extrabold text-[#3D2C2E]">Votre panier est vide</h2>
+            <p class="text-base text-[#3D2C2E]/85">Ajoutez un plat depuis la carte du jour.</p>
+            <div>
+                <a href="{{ path('app_menu') }}"
+                   class="inline-flex items-center justify-center min-h-[52px] px-8 rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-lg transition">
+                    Voir la carte
+                </a>
+            </div>
+        </div>
+
+        <div data-cart-target="filled" class="hidden space-y-6 mt-2">
+            <div data-cart-target="items" class="grid grid-cols-1 sm:grid-cols-2 gap-5"></div>
+
+            <section class="bg-white rounded-xl border border-[#3D2C2E]/10 p-5 space-y-3 shadow-sm">
+                <div class="flex items-center justify-between text-base text-[#3D2C2E]">
+                    <span>Articles</span>
+                    <span data-cart-target="count" class="font-semibold">0 article</span>
+                </div>
+                {% if serviceActif %}
+                    <div class="flex items-center justify-between text-base text-[#3D2C2E]">
+                        <span>Service</span>
+                        <span class="font-semibold">{{ serviceActif.label }}</span>
+                    </div>
+                {% endif %}
+                <div class="flex items-center justify-between text-xl font-extrabold text-[#3D2C2E] pt-2 border-t border-[#3D2C2E]/10">
+                    <span>Total</span>
+                    <span data-cart-target="total">0,00 €</span>
+                </div>
+                <p class="text-sm text-[#3D2C2E]/80">Paiement en espèces au retrait uniquement.</p>
+            </section>
+
+            {% if ouvert %}
+                <button type="button"
+                        data-action="click->cart#openModal"
+                        class="w-full min-h-[58px] rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-xl cursor-pointer transition">
+                    Commander
+                </button>
+            {% else %}
+                <button type="button"
+                        disabled
+                        aria-disabled="true"
+                        class="w-full min-h-[58px] rounded-[24px] bg-[#3A3A3A]/55 text-white font-bold text-xl cursor-not-allowed">
+                    Commandes fermées
+                </button>
+            {% endif %}
+        </div>
+    </main>
+
+    <div data-cart-target="modal"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="modal-commande-titre"
+         class="hidden fixed inset-0 z-50 bg-black/50 items-center justify-center p-4">
+        <div class="bg-white rounded-xl border border-[#D9D9D9] w-full max-w-sm p-6 space-y-5 shadow-xl max-h-[90vh] overflow-y-auto">
+            <h2 id="modal-commande-titre" class="text-xl font-extrabold text-[#3D2C2E]">Finaliser la commande</h2>
+
+            {% if formError %}
+                <div role="alert" class="rounded-lg bg-red-50 border border-red-300 text-red-900 px-3 py-2 text-sm font-medium">
+                    {{ formError }}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ path('app_commande_creer') }}" class="space-y-4" data-turbo="false" novalidate>
+                <div>
+                    <label for="commande-nom" class="block text-base font-medium text-[#3D2C2E] mb-1">Nom *</label>
+                    <input type="text"
+                           id="commande-nom"
+                           name="nom"
+                           value="{{ oldInput.nom }}"
+                           required
+                           maxlength="80"
+                           autocomplete="family-name"
+                           placeholder="Payet"
+                           class="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-[#D9D9D9] text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]">
+                </div>
+
+                <div>
+                    <label for="commande-prenom" class="block text-base font-medium text-[#3D2C2E] mb-1">Prénom *</label>
+                    <input type="text"
+                           id="commande-prenom"
+                           name="prenom"
+                           value="{{ oldInput.prenom }}"
+                           required
+                           maxlength="80"
+                           autocomplete="given-name"
+                           placeholder="Gilbert"
+                           class="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-[#D9D9D9] text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]">
+                </div>
+
+                <div>
+                    <label for="commande-telephone" class="block text-base font-medium text-[#3D2C2E] mb-1">Numéro de téléphone *</label>
+                    <input type="tel"
+                           id="commande-telephone"
+                           name="telephone"
+                           value="{{ oldInput.telephone }}"
+                           required
+                           inputmode="numeric"
+                           autocomplete="tel"
+                           placeholder="0692 12 34 56"
+                           class="w-full min-h-[48px] px-4 py-2.5 rounded-lg border border-[#D9D9D9] text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]">
+                </div>
+
+                <div>
+                    <button type="button"
+                            data-action="click->cart#togglePrivacy"
+                            class="text-base font-bold text-[#3D2C2E] underline cursor-pointer text-left">
+                        Voir politique de confidentialité
+                    </button>
+                    <p data-cart-target="privacy" class="hidden mt-2 text-sm text-[#3D2C2E]/85 bg-[#FAF6F0] p-3 rounded-lg border border-[#3D2C2E]/10">
+                        Vos nom, prénom et numéro de téléphone sont utilisés uniquement pour préparer votre commande et vous identifier lors du retrait au snack. Ces données ne sont jamais partagées et sont automatiquement supprimées après 30 jours.
+                    </p>
+                </div>
+
+                <div data-cart-target="formItems"></div>
+                <input type="hidden" name="_token" value="{{ csrf_token('commande_creation') }}">
+
+                <button type="submit"
+                        class="w-full min-h-[48px] rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-base cursor-pointer transition">
+                    Confirmer la commande
+                </button>
+
+                <button type="button"
+                        data-action="click->cart#closeModal"
+                        class="w-full min-h-[44px] text-center font-semibold text-base text-[#3D2C2E] hover:text-[#D95D39] cursor-pointer transition">
+                    Annuler
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div data-cart-target="toast"
+         role="status"
+         aria-live="polite"
+         class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] bg-[#3D2C2E] text-white text-base font-medium px-5 py-3 rounded-2xl shadow-lg text-center">
+    </div>
+</div>
+{% endblock %}

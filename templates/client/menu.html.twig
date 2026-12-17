@@ -1,0 +1,168 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Snack Ti Payet · Carte du jour{% endblock %}
+
+{% block body %}
+<div class="flex-1 flex flex-col"
+     data-controller="cart"
+     data-cart-catalog-value="{{ platsCatalogJson|e('html_attr') }}"
+     data-cart-ouvert-value="{{ ouvert ? 'true' : 'false' }}">
+
+    <header class="w-full max-w-5xl mx-auto px-4 pt-6 pb-4">
+        <div class="flex items-center justify-between gap-4">
+            <h1 class="text-3xl font-extrabold text-[#3D2C2E] tracking-tight">Snack Ti Payet</h1>
+
+            <div class="flex items-center gap-2">
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_admin_commandes') }}"
+                       class="inline-flex items-center min-h-[48px] px-3 rounded-full border border-[#3D2C2E]/20 bg-white text-sm font-semibold text-[#3D2C2E] hover:bg-[#E9C46A]/30 transition">
+                        Commandes
+                    </a>
+                    <a href="{{ path('app_admin_plat_new') }}"
+                       aria-label="Ajouter un nouveau plat"
+                       title="Nouveau plat"
+                       class="inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full border border-[#3D2C2E]/20 bg-white hover:bg-[#E9C46A]/30 transition">
+                        <img src="{{ asset('images/icons/ajouter.svg') }}" alt="" width="28" height="28" class="w-7 h-7">
+                    </a>
+                {% endif %}
+
+                <a href="{{ path('app_panier') }}"
+                   aria-label="Voir mon panier"
+                   class="relative inline-flex items-center justify-center min-h-[48px] min-w-[48px] rounded-full border border-[#3D2C2E]/20 bg-white hover:bg-[#E9C46A]/30 transition">
+                    <img src="{{ asset('images/icons/panier.svg') }}" alt="" width="28" height="28" class="w-7 h-7">
+                    <span data-cart-target="badge"
+                          class="hidden absolute -top-1 -right-1 min-w-[24px] h-6 px-1.5 rounded-full bg-[#D95D39] text-white text-xs font-bold flex items-center justify-center">
+                        0
+                    </span>
+                </a>
+            </div>
+        </div>
+
+        <div class="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <h2 class="text-xl font-bold text-[#3D2C2E]">Menu du jour</h2>
+            <p class="inline-flex items-center self-start sm:self-auto px-4 py-2 rounded-2xl bg-[#E9C46A]/55 text-[#3D2C2E] font-semibold text-base">
+                Horaire commande : 9h-11h et 16h-19h
+            </p>
+        </div>
+
+        {% if not ouvert %}
+            <div role="status" class="mt-4 rounded-xl bg-[#3D2C2E] text-white px-4 py-3 text-base font-semibold">
+                {{ messageFermeture }}
+            </div>
+        {% else %}
+            <p class="mt-3 text-base font-medium text-[#3D2C2E]">
+                Service en cours : <span class="font-bold">{{ serviceActif.label }}</span> · Paiement en espèces au retrait.
+            </p>
+        {% endif %}
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 pb-10">
+        {% if plats is empty %}
+            <div class="bg-white rounded-xl border border-[#3D2C2E]/10 p-8 text-center mt-4">
+                <p class="text-xl font-bold text-[#3D2C2E]">Le menu du jour est en cours de préparation.</p>
+                <p class="text-base text-[#3D2C2E]/80 mt-2">Revenez très bientôt pour découvrir les plats disponibles.</p>
+            </div>
+        {% else %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-2">
+                {% for plat in plats %}
+                    <article class="bg-white rounded-xl shadow-sm border border-[#3D2C2E]/10 overflow-hidden flex flex-col">
+                        <div class="relative h-48 bg-[#E9C46A]/30">
+                            <a href="{{ path('app_plat_detail', {id: plat.id}) }}" class="block w-full h-full">
+                                {% if plat.photo %}
+                                    <img src="{{ asset('uploads/plats/' ~ plat.photo) }}"
+                                         alt="{{ plat.nom }}"
+                                         loading="lazy"
+                                         class="w-full h-full object-cover {{ not plat.commandable ? 'grayscale opacity-75' : '' }}">
+                                {% else %}
+                                    <div class="w-full h-full flex items-center justify-center bg-[#3D2C2E]/15 text-[#3D2C2E] font-semibold">
+                                        Photo à venir
+                                    </div>
+                                {% endif %}
+                                <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/65"></div>
+                            </a>
+
+                            <a href="{{ path('app_plat_detail', {id: plat.id}) }}"
+                               class="absolute top-3 left-4 right-12 text-white font-bold text-2xl leading-tight drop-shadow">
+                                {{ plat.nom }}
+                            </a>
+
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="{{ path('app_admin_plat_edit', {id: plat.id}) }}"
+                                   aria-label="Modifier {{ plat.nom }}"
+                                   class="absolute top-2.5 right-2.5 min-h-[40px] min-w-[40px] rounded-full bg-black/40 hover:bg-black/65 flex items-center justify-center transition">
+                                    <img src="{{ asset('images/icons/crayon.svg') }}" alt="" width="20" height="20" class="w-5 h-5">
+                                </a>
+                            {% endif %}
+
+                            <div class="absolute bottom-3 left-4 right-4 flex items-center justify-between gap-2 pointer-events-none">
+                                <span class="text-white font-semibold text-2xl drop-shadow">
+                                    {{ plat.prix|number_format(2, ',', ' ') }} €
+                                </span>
+                                <span class="bg-[#E9C46A] text-[#3D2C2E] font-medium text-sm px-3 py-1 rounded-full max-w-[60%] truncate">
+                                    {{ plat.allergenesAffichage }}
+                                </span>
+                            </div>
+
+                            {% if not plat.commandable %}
+                                <span class="absolute top-12 left-4 inline-block bg-[#3D2C2E] text-white text-sm font-bold px-3 py-1 rounded-full">
+                                    Épuisé
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="p-4 flex-1 flex flex-col justify-between gap-4">
+                            <div>
+                                <p class="text-base text-[#3D2C2E] leading-snug">
+                                    {{ plat.description ?: 'Plat préparé du jour.' }}
+                                </p>
+                                {% if plat.stockRestant is not null and plat.commandable %}
+                                    <p class="text-sm font-medium text-[#3D2C2E]/75 mt-2">
+                                        Reste {{ plat.stockRestant }} barquette(s)
+                                    </p>
+                                {% endif %}
+                            </div>
+
+                            {% if not plat.commandable %}
+                                <button type="button"
+                                        disabled
+                                        aria-disabled="true"
+                                        class="w-full min-h-[48px] rounded-[24px] bg-[#3A3A3A]/55 text-white font-semibold text-base cursor-not-allowed">
+                                    Épuisé
+                                </button>
+                            {% elseif not ouvert %}
+                                <button type="button"
+                                        disabled
+                                        aria-disabled="true"
+                                        class="w-full min-h-[48px] rounded-[24px] bg-[#3A3A3A]/55 text-white font-semibold text-base cursor-not-allowed">
+                                    Commandes fermées
+                                </button>
+                            {% else %}
+                                <button type="button"
+                                        data-action="click->cart#add"
+                                        data-plat-id="{{ plat.id }}"
+                                        class="w-full min-h-[48px] rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-semibold text-base cursor-pointer transition">
+                                    + Ajouter au panier
+                                </button>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </main>
+
+    <div data-cart-target="toast"
+         role="status"
+         aria-live="polite"
+         class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-sm w-[calc(100%-2rem)] bg-[#3D2C2E] text-white text-base font-medium px-5 py-3 rounded-2xl shadow-lg text-center">
+    </div>
+
+    <footer class="w-full max-w-5xl mx-auto px-4 py-6 border-t border-[#3D2C2E]/10 flex flex-wrap items-center justify-between gap-3 text-sm text-[#3D2C2E]/80">
+        <span>Paiement en espèces au retrait uniquement</span>
+        <a href="{{ is_granted('ROLE_ADMIN') ? path('app_admin_commandes') : path('app_login') }}"
+           class="underline hover:text-[#D95D39]">
+            Espace gérant
+        </a>
+    </footer>
+</div>
+{% endblock %}
