@@ -1,0 +1,104 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Gestion des plats · Snack Ti Payet{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 space-y-6">
+    {% for message in app.flashes('success') %}
+        <div role="status" class="rounded-xl bg-green-50 border border-green-300 text-green-900 px-4 py-3 text-base font-medium">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    {% for message in app.flashes('error') %}
+        <div role="alert" class="rounded-xl bg-red-50 border border-red-300 text-red-900 px-4 py-3 text-base font-medium">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-[#3D2C2E]">Mes plats</h1>
+        <a href="{{ path('app_admin_plat_new') }}"
+           class="inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-base transition">
+            + Nouveau plat
+        </a>
+    </div>
+
+    {% if plats is empty %}
+        <div class="bg-white rounded-xl border border-[#3D2C2E]/10 p-8 text-center">
+            <p class="text-xl font-bold text-[#3D2C2E]">Aucun plat enregistré.</p>
+            <p class="text-base text-[#3D2C2E]/80 mt-2">Ajoutez votre premier plat pour qu'il apparaisse sur le menu.</p>
+        </div>
+    {% else %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {% for plat in plats %}
+                <article class="bg-white rounded-xl border border-[#3D2C2E]/15 shadow-sm overflow-hidden flex flex-col justify-between">
+                    <div class="flex gap-4 p-4">
+                        <div class="w-24 h-24 shrink-0 rounded-lg overflow-hidden bg-[#E9C46A]/30">
+                            {% if plat.photo %}
+                                <img src="{{ asset('uploads/plats/' ~ plat.photo) }}"
+                                     alt="{{ plat.nom }}"
+                                     class="w-full h-full object-cover">
+                            {% else %}
+                                <div class="w-full h-full flex items-center justify-center text-xs text-center text-[#3D2C2E]/70 px-1">
+                                    Sans photo
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="flex-1 min-w-0 space-y-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <h2 class="text-xl font-bold text-[#3D2C2E] truncate">{{ plat.nom }}</h2>
+                                <span class="text-lg font-extrabold text-[#3D2C2E] shrink-0">
+                                    {{ plat.prix|number_format(2, ',', ' ') }} €
+                                </span>
+                            </div>
+
+                            <p class="text-sm text-[#3D2C2E]/80">{{ plat.allergenesAffichage }}</p>
+
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <span class="px-2.5 py-0.5 rounded-full text-sm font-semibold {{ plat.estVisible ? 'bg-[#E9C46A] text-[#3D2C2E]' : 'bg-[#3D2C2E]/15 text-[#3D2C2E]' }}">
+                                    {{ plat.estVisible ? 'Actif sur la carte' : 'Masqué' }}
+                                </span>
+                                <span class="px-2.5 py-0.5 rounded-full text-sm font-semibold {{ plat.commandable ? 'bg-green-100 text-green-900' : 'bg-red-100 text-red-900' }}">
+                                    {{ plat.commandable ? 'Disponible' : 'Épuisé' }}
+                                </span>
+                                {% if plat.stockRestant is not null %}
+                                    <span class="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-[#FAF6F0] border border-[#3D2C2E]/15 text-[#3D2C2E]">
+                                        Stock : {{ plat.stockRestant }}
+                                    </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="px-4 pb-4 pt-2 border-t border-[#3D2C2E]/10 flex flex-wrap gap-2">
+                        <form method="post" action="{{ path('app_admin_plat_toggle_dispo', {id: plat.id}) }}" class="flex-1 min-w-[140px]" data-turbo="false">
+                            <input type="hidden" name="_token" value="{{ csrf_token('toggle_dispo_' ~ plat.id) }}">
+                            <button type="submit"
+                                    class="w-full min-h-[48px] px-3 rounded-[24px] font-bold text-base cursor-pointer transition {{ plat.estDisponible ? 'bg-[#3D2C2E] text-white hover:opacity-90' : 'bg-[#D95D39] text-white hover:bg-[#B94929]' }}">
+                                {{ plat.estDisponible ? 'Marquer épuisé' : 'Remettre disponible' }}
+                            </button>
+                        </form>
+
+                        <form method="post" action="{{ path('app_admin_plat_toggle_visibilite', {id: plat.id}) }}" data-turbo="false">
+                            <input type="hidden" name="_token" value="{{ csrf_token('toggle_visibilite_' ~ plat.id) }}">
+                            <button type="submit"
+                                    class="min-h-[48px] px-4 rounded-[24px] border border-[#3D2C2E]/30 bg-white text-[#3D2C2E] font-semibold text-base hover:bg-[#FAF6F0] cursor-pointer transition">
+                                {{ plat.estVisible ? 'Masquer' : 'Afficher' }}
+                            </button>
+                        </form>
+
+                        <a href="{{ path('app_admin_plat_edit', {id: plat.id}) }}"
+                           class="inline-flex items-center justify-center min-h-[48px] px-4 rounded-[24px] bg-[#E9C46A] hover:bg-[#dfb552] text-[#3D2C2E] font-bold text-base transition">
+                            Modifier
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</main>
+{% endblock %}

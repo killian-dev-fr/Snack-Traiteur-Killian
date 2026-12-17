@@ -1,0 +1,26 @@
+<header class="w-full max-w-5xl mx-auto px-4 pt-5 pb-4 border-b border-[#3D2C2E]/10">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href="{{ path('app_admin_commandes') }}" class="text-2xl font-extrabold text-[#3D2C2E]">
+            Snack Ti Payet
+        </a>
+
+        <nav aria-label="Navigation gérant" class="flex flex-wrap items-center gap-2">
+            <a href="{{ path('app_admin_commandes') }}"
+               class="inline-flex items-center justify-center min-h-[48px] px-4 rounded-full font-semibold text-base transition {{ app.current_route == 'app_admin_commandes' ? 'bg-[#D95D39] text-white' : 'bg-white border border-[#3D2C2E]/20 text-[#3D2C2E] hover:bg-[#E9C46A]/30' }}">
+                Commandes du jour
+            </a>
+            <a href="{{ path('app_admin_plats') }}"
+               class="inline-flex items-center justify-center min-h-[48px] px-4 rounded-full font-semibold text-base transition {{ app.current_route starts with 'app_admin_plat' ? 'bg-[#D95D39] text-white' : 'bg-white border border-[#3D2C2E]/20 text-[#3D2C2E] hover:bg-[#E9C46A]/30' }}">
+                Mes plats
+            </a>
+            <a href="{{ path('app_menu') }}"
+               class="inline-flex items-center justify-center min-h-[48px] px-4 rounded-full bg-white border border-[#3D2C2E]/20 text-[#3D2C2E] font-semibold text-base hover:bg-[#E9C46A]/30 transition">
+                Voir le menu
+            </a>
+            <a href="{{ path('app_logout') }}"
+               class="inline-flex items-center justify-center min-h-[48px] px-4 rounded-full bg-[#3D2C2E] text-white font-semibold text-base hover:opacity-90 transition">
+                Déconnexion
+            </a>
+        </nav>
+    </div>
+</header>

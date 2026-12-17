@@ -1,0 +1,71 @@
+{% if commandesEnAttente is empty %}
+    <div class="bg-white rounded-xl border border-[#3D2C2E]/10 p-8 text-center">
+        <p class="text-xl font-bold text-[#3D2C2E]">Aucune commande en attente</p>
+        <p class="text-base text-[#3D2C2E]/80 mt-2">Les nouvelles commandes du jour apparaîtront automatiquement ici.</p>
+    </div>
+{% else %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for commande in commandesEnAttente %}
+            <article class="bg-white rounded-xl border border-[#3D2C2E]/15 shadow-sm p-6 flex flex-col justify-between gap-5">
+                <div class="space-y-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="font-bold text-base text-[#3D2C2E] leading-snug">
+                            <p>N° {{ commande.id }} · {{ commande.clientNom }}</p>
+                            <p>{{ commande.clientPrenom }}</p>
+                            <p>
+                                <a href="tel:{{ commande.clientTelephone }}" class="underline hover:text-[#D95D39]">
+                                    {{ commande.telephoneFormate }}
+                                </a>
+                            </p>
+                            <p class="text-sm font-medium text-[#3D2C2E]/80 mt-1">
+                                {{ commande.createdAt|date('d/m/y - H:i:s') }}
+                            </p>
+                        </div>
+
+                        <span class="shrink-0 bg-[#E9C46A] text-[#3D2C2E] font-bold text-sm px-3 py-1 rounded-full">
+                            {{ commande.service.label }}
+                        </span>
+                    </div>
+
+                    <ul class="space-y-3 pt-2 border-t border-[#3D2C2E]/10">
+                        {% for ligne in commande.lignes %}
+                            <li class="flex items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-base text-[#3D2C2E] font-medium">• {{ ligne.plat.nom }}</p>
+                                    <p class="text-base font-semibold text-[#3D2C2E] pl-3">Quantité : {{ ligne.quantite }}</p>
+                                </div>
+                                <span class="text-lg font-semibold text-[#3D2C2E] shrink-0">
+                                    {{ ligne.sousTotal|number_format(2, ',', ' ') }} €
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <div class="space-y-3 pt-3 border-t border-[#3D2C2E]/10">
+                    <p class="text-center text-xl font-bold text-[#3D2C2E]">
+                        Total : {{ commande.montantTotal|number_format(2, ',', ' ') }} €
+                    </p>
+
+                    <form method="post" action="{{ path('app_admin_commande_statut', {id: commande.id}) }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('commande_statut_' ~ commande.id) }}">
+                        <input type="hidden" name="statut" value="RETIREE">
+                        <button type="submit"
+                                class="w-full min-h-[54px] rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-lg cursor-pointer transition">
+                            Confirmer la commande
+                        </button>
+                    </form>
+
+                    <form method="post" action="{{ path('app_admin_commande_statut', {id: commande.id}) }}" data-turbo="false">
+                        <input type="hidden" name="_token" value="{{ csrf_token('commande_statut_' ~ commande.id) }}">
+                        <input type="hidden" name="statut" value="NON_RETIREE">
+                        <button type="submit"
+                                class="w-full min-h-[48px] rounded-[24px] border border-[#3D2C2E]/30 text-[#3D2C2E] font-semibold text-base hover:bg-[#FAF6F0] cursor-pointer transition">
+                            Non retirée
+                        </button>
+                    </form>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% endif %}

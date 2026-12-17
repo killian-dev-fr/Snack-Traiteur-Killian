@@ -1,0 +1,14 @@
+{% if totauxBarquettes is empty %}
+    <p class="text-base text-[#3D2C2E]/80">Aucune barquette en attente pour le moment.</p>
+{% else %}
+    <div class="flex flex-wrap gap-3">
+        {% for total in totauxBarquettes %}
+            <div class="inline-flex items-center gap-2 bg-[#FAF6F0] border border-[#3D2C2E]/15 rounded-xl px-4 py-2">
+                <span class="font-semibold text-base text-[#3D2C2E]">{{ total.platNom }}</span>
+                <span class="inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-full bg-[#E9C46A] text-[#3D2C2E] font-extrabold text-base">
+                    {{ total.totalQuantite }}
+                </span>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}

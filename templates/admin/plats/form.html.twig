@@ -1,0 +1,106 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ isEdit ? 'Modifier un plat' : 'Nouveau plat' }} · Snack Ti Payet{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<main class="flex-1 w-full max-w-lg mx-auto px-4 py-6">
+    <a href="{{ path('app_admin_plats') }}"
+       class="inline-flex items-center min-h-[48px] text-base font-semibold text-[#3D2C2E] hover:text-[#D95D39] transition">
+        ‹ Mes plats
+    </a>
+
+    <h1 class="text-3xl font-extrabold text-[#3D2C2E] mt-1 mb-6">
+        {{ isEdit ? 'Modifier un plat' : 'Nouveau plat' }}
+    </h1>
+
+    {% for message in app.flashes('error') %}
+        <div role="alert" class="mb-5 rounded-xl bg-red-50 border border-red-300 text-red-900 px-4 py-3 text-base font-medium">
+            {{ message }}
+        </div>
+    {% endfor %}
+
+    {{ form_start(form, {attr: {class: 'space-y-5', 'data-turbo': 'false', 'data-controller': 'image-compress'}}) }}
+        <div>
+            {{ form_label(form.nom, null, {label_attr: {class: 'block text-lg font-medium text-[#3D2C2E] mb-2'}}) }}
+            {{ form_widget(form.nom, {attr: {class: 'w-full min-h-[56px] px-5 py-3 rounded-[24px] bg-white border border-[#3D2C2E]/50 text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]'}}) }}
+            {{ form_errors(form.nom) }}
+        </div>
+
+        <div>
+            {{ form_label(form.description, null, {label_attr: {class: 'block text-lg font-medium text-[#3D2C2E] mb-2'}}) }}
+            {{ form_widget(form.description, {attr: {class: 'w-full px-5 py-4 rounded-[24px] bg-white border border-[#3D2C2E]/50 text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]'}}) }}
+            {{ form_errors(form.description) }}
+        </div>
+
+        <div>
+            {{ form_label(form.prix, null, {label_attr: {class: 'block text-lg font-medium text-[#3D2C2E] mb-2'}}) }}
+            {{ form_widget(form.prix, {attr: {class: 'w-full min-h-[56px] px-5 py-3 rounded-[24px] bg-white border border-[#3D2C2E]/50 text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]'}}) }}
+            {{ form_errors(form.prix) }}
+        </div>
+
+        <div>
+            {{ form_label(form.allergenes, null, {label_attr: {class: 'block text-lg font-medium text-[#3D2C2E] mb-2'}}) }}
+            {{ form_widget(form.allergenes, {attr: {class: 'w-full min-h-[56px] px-5 py-3 rounded-[24px] bg-white border border-[#3D2C2E]/50 text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]'}}) }}
+            <p class="text-sm text-[#3D2C2E]/75 mt-1 pl-2">Laisser vide si aucun allergène majeur.</p>
+            {{ form_errors(form.allergenes) }}
+        </div>
+
+        <div>
+            {{ form_label(form.stockRestant, null, {label_attr: {class: 'block text-lg font-medium text-[#3D2C2E] mb-2'}}) }}
+            {{ form_widget(form.stockRestant, {attr: {class: 'w-full min-h-[56px] px-5 py-3 rounded-[24px] bg-white border border-[#3D2C2E]/50 text-base text-[#3D2C2E] focus:outline-none focus:ring-2 focus:ring-[#D95D39]'}}) }}
+            {{ form_errors(form.stockRestant) }}
+        </div>
+
+        <div>
+            <span class="block text-lg font-medium text-[#3D2C2E] mb-2">
+                {{ isEdit ? 'Photo du plat' : 'Ajouter une photo' }}
+            </span>
+
+            <label class="flex items-center justify-center gap-4 min-h-[82px] px-4 py-2 rounded-[24px] bg-[#E9C46A] border border-[#3D2C2E]/50 cursor-pointer hover:bg-[#dfb552] transition">
+                {% if isEdit and plat.photo %}
+                    <img data-image-compress-target="preview"
+                         src="{{ asset('uploads/plats/' ~ plat.photo) }}"
+                         alt="{{ plat.nom }}"
+                         class="h-16 w-28 object-cover rounded-lg">
+                {% else %}
+                    <img data-image-compress-target="preview"
+                         src=""
+                         alt=""
+                         class="hidden h-16 w-28 object-cover rounded-lg">
+                    <img src="{{ asset('images/icons/image.svg') }}" alt="" width="35" height="35" class="w-9 h-9">
+                {% endif %}
+
+                <span data-image-compress-target="label" class="font-semibold text-base text-[#3D2C2E]">
+                    {{ isEdit ? 'Modifier la photo' : 'Ajouter une photo du plat' }}
+                </span>
+
+                {{ form_widget(form.photoFile, {attr: {class: 'sr-only', 'data-image-compress-target': 'input', 'data-action': 'change->image-compress#compress'}}) }}
+            </label>
+            {{ form_errors(form.photoFile) }}
+        </div>
+
+        {% if isEdit %}
+            <div class="space-y-3 pt-2">
+                <label class="flex items-center gap-3 min-h-[48px] cursor-pointer">
+                    {{ form_widget(form.estVisible, {attr: {class: 'w-6 h-6 accent-[#E9C46A]'}}) }}
+                    <span class="text-base font-medium text-[#3D2C2E]">Actif (visible sur la carte)</span>
+                </label>
+
+                <label class="flex items-center gap-3 min-h-[48px] cursor-pointer">
+                    {{ form_widget(form.estDisponible, {attr: {class: 'w-6 h-6 accent-[#E9C46A]'}}) }}
+                    <span class="text-base font-medium text-[#3D2C2E]">Disponible à la commande</span>
+                </label>
+            </div>
+        {% endif %}
+
+        <div class="pt-3">
+            <button type="submit"
+                    class="w-full min-h-[58px] rounded-[24px] bg-[#D95D39] hover:bg-[#B94929] text-white font-bold text-xl cursor-pointer transition">
+                {{ isEdit ? 'Modifier le plat' : 'Ajouter le plat' }}
+            </button>
+        </div>
+    {{ form_end(form) }}
+</main>
+{% endblock %}
